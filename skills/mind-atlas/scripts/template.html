@@ -83,7 +83,9 @@ h1{font-size:17px;margin:0}
 /* Canvas: drag or two-finger swipe to pan, pinch or Ctrl/Cmd+wheel to zoom */
 #stage{position:absolute;top:var(--hh,130px);left:0;right:var(--fbw);bottom:0;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
 #stage.drag{cursor:grabbing}
-#map{position:absolute;left:0;top:0;transform-origin:0 0;padding:24px 40px 80px 24px;width:max-content;will-change:transform}
+#map{position:absolute;left:0;top:0;transform-origin:0 0;padding:24px 40px 80px 24px;width:max-content}
+/* will-change only while panning/zooming/animating; a permanent one keeps a stale low-res bitmap -> blurry text after zoom/collapse */
+#map.moving,#map.anim{will-change:transform}
 #map.anim{transition:transform .35s ease}
 #zc{position:fixed;left:12px;bottom:12px;z-index:6;display:flex;gap:2px;background:#fff;border:1px solid #d0d7de;border-radius:8px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 #zc button{border:none;background:none;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:13px;color:var(--ink)}
@@ -471,8 +473,20 @@ map.appendChild(build(DATA));
 
 // Pan and zoom: position is driven entirely by a transform; the canvas has no scrollbars
 let tx = 0, ty = 0, zoom = 1;
-function apply(){ map.style.transform = `translate(${tx}px,${ty}px) scale(${zoom})`; $('zr').textContent = Math.round(zoom * 100) + '%'; saveView(); }
-function anim(){ map.classList.add('anim'); clearTimeout(anim.tm); anim.tm = setTimeout(() => map.classList.remove('anim'), 380); }
+function apply(){ map.style.transform = `translate(${tx}px,${ty}px) scale(${zoom})`; $('zr').textContent = Math.round(zoom * 100) + '%'; saveView(); settle(); }
+// after the gesture ends, drop the layer promotion and nudge the transform once so the browser re-rasterizes crisply
+function settle(){
+  map.classList.add('moving'); clearTimeout(settle.tm);
+  settle.tm = setTimeout(() => {
+    if (drag && moved) return settle();
+    map.classList.remove('moving');
+    if (!map.classList.contains('anim')){
+      map.style.transform = `translate(${tx}px,${ty}px) scale(${zoom}) translateZ(0)`;
+      setTimeout(() => { map.style.transform = `translate(${tx}px,${ty}px) scale(${zoom})`; }, 60);
+    }
+  }, 220);
+}
+function anim(){ map.classList.add('anim'); clearTimeout(anim.tm); anim.tm = setTimeout(() => { map.classList.remove('anim'); settle(); }, 380); }
 function zoomAt(z, px, py){ z = Math.max(0.2, Math.min(2.5, z)); tx = px - (px - tx) * z / zoom; ty = py - (py - ty) * z / zoom; zoom = z; apply(); }
 function zoomCenter(z){ zoomAt(z, stage.clientWidth / 2, stage.clientHeight / 2); }
 function centerOn(n, smooth){

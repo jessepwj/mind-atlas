@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-18
+
+### Fixed
+
+- **Blurry map after zooming, collapsing or expanding.** The canvas kept `will-change: transform` permanently while being
+  scaled, so Chrome kept reusing a stale low-resolution bitmap. Layer promotion now applies only while panning, zooming or
+  animating, and is released shortly after the gesture ends so the text is re-rendered sharp.
+
 ## [1.2.0] - 2026-10-18
 
 Every map says what it is for, and a map you track can no longer quietly go stale.
@@ -134,7 +142,8 @@ A console for maps you keep open for days.
 - Bilingual README, contribution guide, code of conduct, security policy, and issue and pull request
   templates.
 
-[Unreleased]: https://github.com/jessepwj/mind-atlas/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jessepwj/mind-atlas/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/jessepwj/mind-atlas/releases/tag/v1.2.1
 [1.2.0]: https://github.com/jessepwj/mind-atlas/releases/tag/v1.2.0
 [1.1.0]: https://github.com/jessepwj/mind-atlas/releases/tag/v1.1.0
 [1.0.0]: https://github.com/jessepwj/mind-atlas/releases/tag/v1.0.0
